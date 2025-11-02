@@ -1,65 +1,286 @@
-import Image from "next/image";
+"use client";
+
+import React, { useState, useEffect, useRef } from "react";
+import Wheel from "./components/Wheel";
+import IdeaForm, { IdeaFormHandle } from "./components/IdeaForm"; // Import IdeaForm and IdeaFormHandle
+import {
+  initialProductTypes,
+  initialTargetAudiences,
+} from "@/app/defaults.json";
+import Timer from "./components/Timer";
+
+export interface StartupIdea {
+  name: string;
+  description: string;
+  problem: string;
+  pitch: string;
+  productType: string;
+  targetAudience: string;
+  timestamp: number;
+}
 
 export default function Home() {
+  const [selectedProductType, setSelectedProductType] = useState<string | null>(
+    null
+  );
+  const [selectedTargetAudience, setSelectedTargetAudience] = useState<
+    string | null
+  >(null);
+  const [ideaFormLocked, setIdeaFormLocked] = useState<boolean>(true);
+  const [submittedIdeas, setSubmittedIdeas] = useState<StartupIdea[]>([]);
+  const ideaFormRef = useRef<IdeaFormHandle>(null);
+  const [brainstormTime, setBrainstormTime] = useState<number>(0);
+  const [elevatorPitchTime, setElevatorPitchTime] = useState<number>(0);
+  const [idea, setIdea] = useState<StartupIdea>({
+    name: "",
+    description: "",
+    problem: "",
+    pitch: "",
+    productType: "",
+    targetAudience: "",
+    timestamp: 0,
+  });
+  const ideaRef = useRef<StartupIdea>(idea);
+
+  useEffect(() => {
+    ideaRef.current = idea;
+  }, [idea]);
+
+  useEffect(() => {
+    const loadIdeas = () => {
+      const storedIdeas = localStorage.getItem("startupIdeas");
+      if (storedIdeas) {
+        setSubmittedIdeas(JSON.parse(storedIdeas));
+      }
+    };
+    loadIdeas();
+  }, []);
+
+  useEffect(() => {
+    // Save ideas to localStorage whenever submittedIdeas changes
+    localStorage.setItem("startupIdeas", JSON.stringify(submittedIdeas));
+  }, [submittedIdeas]);
+
+  const handleSpinProductType = (item: string) => {
+    setSelectedProductType(item);
+    setIdea((prev) => ({ ...prev, productType: item }));
+  };
+
+  const handleSpinTargetAudience = (item: string) => {
+    setSelectedTargetAudience(item);
+    setIdea((prev) => ({ ...prev, targetAudience: item }));
+  };
+
+  const possibleTriggerBrainstormTime = () => {
+    console.log(selectedProductType, selectedTargetAudience);
+    if (selectedProductType && selectedTargetAudience) {
+      setBrainstormTime(15);
+      const intervalId = setInterval(() => {
+        setBrainstormTime((prev) => (prev > 0 ? prev - 1 : 0));
+      }, 1000);
+
+      // clear setInterval when time is up
+      setTimeout(() => {
+        clearInterval(intervalId);
+        setIdeaFormLocked(false);
+        triggerElevatorPitchTime();
+      }, 15 * 1000);
+    }
+  };
+
+  const triggerElevatorPitchTime = () => {
+    // Similar logic can be applied here for elevator pitch time
+    setElevatorPitchTime(5 * 60);
+    const intervalId = setInterval(() => {
+      setElevatorPitchTime((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    setTimeout(() => {
+      clearInterval(intervalId);
+      setIdeaFormLocked(true);
+      submitIdea(ideaRef.current);
+      // Submit the idea form automatically if needed
+    }, 5 * 60 * 1000);
+  };
+
+  useEffect(() => {
+    possibleTriggerBrainstormTime();
+  }, [selectedProductType, selectedTargetAudience]);
+
+  const submitIdea = (idea: StartupIdea) => {
+    setSubmittedIdeas((prevIdeas) => [
+      ...prevIdeas,
+      { ...idea, timestamp: Date.now() },
+    ]);
+    setIdea({
+      name: "",
+      description: "",
+      problem: "",
+      pitch: "",
+      productType: "",
+      targetAudience: "",
+      timestamp: 0,
+    });
+    setSelectedProductType(null);
+    setSelectedTargetAudience(null);
+    setIdeaFormLocked(true);
+    setElevatorPitchTime(0);
+  };
+
+  const clearIdeas = () => {
+    setSubmittedIdeas([]);
+  };
+
+  const downloadIdeas = () => {
+    const summary = submittedIdeas
+      .map(
+        (idea, index) =>
+          `--- Idea ${index + 1} ---
+` +
+          `Product Type: ${idea.productType}
+` +
+          `Target Audience: ${idea.targetAudience}
+` +
+          `Name: ${idea.name}
+` +
+          `Description: ${idea.description}
+` +
+          `Problem Solved: ${idea.problem}
+` +
+          `Elevator Pitch: ${idea.pitch}
+` +
+          `Timestamp: ${new Date(idea.timestamp).toLocaleString()}
+`
+      )
+      .join("\n");
+
+    const blob = new Blob([summary], { type: "text/plain" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "startup_ideas_summary.txt";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="relative flex min-h-screen flex-col items-center justify-between p-8 bg-background z-0">
+      {/* background image at ~5% opacity */}
+      <img
+        src="https://media-cldnry.s-nbcnews.com/image/upload/t_nbcnews-fp-1200-630,f_auto,q_auto:best/rockcms/2024-01/240111-sam-altman-oliver-mulherin-marriage-kh-263e53.jpg" // place image at /public/background.png or use full URL
+        alt=""
+        className="absolute inset-0 w-full h-full object-cover opacity-[0.005] -z-10"
+      />
+
+      <div className="z-0 w-4xl m-auto">
+        <h1 className="text-5xl font-extrabold mb-10 text-foreground text-center">
+          Startup: The Game
+        </h1>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 w-full max-w-4xl mb-10">
+          <Wheel
+            label="Product Type"
+            initialItems={initialProductTypes}
+            onSpin={handleSpinProductType}
+          />
+          <Wheel
+            label="Target Audience"
+            initialItems={initialTargetAudiences}
+            onSpin={handleSpinTargetAudience}
+          />
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {selectedProductType && selectedTargetAudience && (
+          <div className="text-center mb-8">
+            <h2 className="text-3xl font-bold text-blue-200">
+              Your Startup Idea:
+            </h2>
+            <p className="text-2xl text-blue-700 mt-2">
+              <span className="font-semibold">{selectedProductType}</span> for{" "}
+              <span className="font-semibold">{selectedTargetAudience}</span>
+            </p>
+            {brainstormTime > 0 && (
+              <>
+                <p>Brainstorm:</p>
+                <Timer time={brainstormTime} />
+              </>
+            )}
+            {elevatorPitchTime > 0 && (
+              <>
+                <p>Write everything down!</p>
+                <Timer time={elevatorPitchTime} />
+              </>
+            )}
+          </div>
+        )}
+
+        <div className="w-full mb-10 m-auto">
+          <IdeaForm
+            ref={ideaFormRef}
+            isLocked={ideaFormLocked}
+            idea={idea}
+            setIdea={setIdea}
+            submitIdea={submitIdea}
+          />
         </div>
-      </main>
-    </div>
+
+        <div className="w-full max-w-4xl">
+          <h2 className="text-3xl font-bold mb-6 text-blue-200">
+            Submitted Ideas
+          </h2>
+          {submittedIdeas.length === 0 ? (
+            <p className="text-blue-100">
+              No ideas submitted yet. Spin the wheels to get started!
+            </p>
+          ) : (
+            <div className="space-y-4">
+              {submittedIdeas.map((idea, index) => (
+                <div
+                  key={index}
+                  className="p-4 border rounded-lg shadow-sm bg-white-200"
+                >
+                  <h3 className="text-xl font-semibold text-purple-200">
+                    {idea.name}
+                  </h3>
+                  <p>
+                    <strong>Product Type:</strong> {idea.productType}
+                  </p>
+                  <p>
+                    <strong>Target Audience:</strong> {idea.targetAudience}
+                  </p>
+                  <p>
+                    <strong>Description:</strong> {idea.description}
+                  </p>
+                  <p>
+                    <strong>Problem:</strong> {idea.problem}
+                  </p>
+                  <p>
+                    <strong>Pitch:</strong> {idea.pitch}
+                  </p>
+                  <p className="text-sm text-blue-200">
+                    Submitted: {new Date(idea.timestamp).toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-end space-x-4 mt-6">
+            <button
+              onClick={clearIdeas}
+              className="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-md"
+            >
+              Clear All Ideas
+            </button>
+            <button
+              onClick={downloadIdeas}
+              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-md"
+            >
+              Download Ideas Summary
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }

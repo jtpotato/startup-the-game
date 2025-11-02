@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Startup: The Game
 
-## Getting Started
+## Initial Concept
 
-First, run the development server:
+A web game that consists of two random spin the wheels
+one wheel is labeled "Product type", the second wheel is labeled "Target audience".
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+The goal of the game is to come up with a startup idea based on the two random selections from the wheels.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Product types prefilled in the wheel are: "OF", "website builder", "course", "wellness (physical)", "learning app", "agi", "dropship", "wellness (software)", "gpt wrapper", "server host", "pdf", "edtech", "robotics", "distributor????", "fintech", "agentic ai".
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Target audiences prefilled in the wheel are: "students", "founders", "coders", "military", "hr people", "infra", "content creators", "teachers/educators", "twitter users", "parents", "government", "sales/advertising", "other agentic ais (e.g. mcp)", "sam altman and oliver mulherin", "techbros", "cryptobros", "far left? (extremely)", "real estate", "psychologists/psychiatrists", "lawyers", "songwriters", "artists", "engineers", "b2b", "the very far right", "pets", "couples", "tcg players".
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Players can input their own product types and target audiences to be added to the wheels.
 
-## Learn More
+"Generate idea" button spins both wheels and displays the selected product type and target audience.
 
-To learn more about Next.js, take a look at the following resources:
+Available are textboxes for the player. These textboxes are "Name", "Description/what it does", "What problem does it solve", "Elevator pitch". The textboxes are locked until 15 seconds after the selections are made. (Display a countdown timer)
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Players use these 15 seconds to brainstorm. After 15 seconds, the textboxes are unlocked. The players have up to 5 minutes to fill out the textboxes with their startup idea. (Display a countdown timer)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Players can then submit their ideas to a board where it is saved in localStorage.
 
-## Deploy on Vercel
+Players can also clear the board to start fresh.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The player can then spin the wheels again to come up with a new idea.
+Once the player is done with the game, they can download a summary of their startup ideas in a text file.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## feat: splitscreen multiplayer mode
+
+In splitscreen multiplayer mode, two players can play against each other on the same device.
+Each player has their own set of wheels and text boxes.
+Players take turns spinning the wheels and coming up with startup ideas based on the selections.
+The game keeps track of each player's ideas and displays them side by side for comparison.
+at the end of each round, players can vote on which idea they think is better.
+The player with the most votes at the end of the game wins.
+players are able to choose how many rounds they want to play.
+At the end of the rounds, each player has to produce a YC-style one-pager for the winning idea
+An ai who acts as the yc investor to decide the winner based on creativity, feasibility, and market potential.
